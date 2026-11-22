@@ -294,6 +294,13 @@ return [
                     'scopes' => ['global'],
                     'description' => 'Users without 2FA are sent to Security settings until they enable it.',
                 ],
+                'security.require_two_factor_staff' => [
+                    'label' => 'Require two-factor authentication for staff and administrators',
+                    'type' => 'boolean',
+                    'default' => false,
+                    'scopes' => ['global'],
+                    'description' => 'Applies to every role except Student and Parent. Use this to protect staff accounts without asking families to set up an authenticator app.',
+                ],
                 'security.session_idle_timeout' => [
                     'label' => 'Idle session timeout (minutes)',
                     'type' => 'integer',

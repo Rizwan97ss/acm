@@ -1,4 +1,5 @@
 import { Form, Head } from '@inertiajs/react';
+import { ShieldAlert } from 'lucide-react';
 import { useRef } from 'react';
 import SecurityController from '@/actions/App/Http/Controllers/Settings/SecurityController';
 import Heading from '@/components/heading';
@@ -15,6 +16,7 @@ import ManageTwoFactor from '@/components/manage-two-factor';
 // oxfmt-ignore
 type Props = {
     passwordRules: string;
+    twoFactorRequired?: boolean;
 } & ManagePasskeysProps &
     ManageTwoFactorProps;
 
@@ -22,11 +24,43 @@ export default function Security(props: Props) {
     const passwordInput = useRef<HTMLInputElement>(null);
     const currentPasswordInput = useRef<HTMLInputElement>(null);
 
+    const twoFactor = (
+        <ManageTwoFactor
+            canManageTwoFactor={props.canManageTwoFactor}
+            requiresConfirmation={props.requiresConfirmation}
+            twoFactorEnabled={props.twoFactorEnabled}
+        />
+    );
+
     return (
         <>
             <Head title="Security settings" />
 
             <h1 className="sr-only">Security settings</h1>
+
+            {props.twoFactorRequired && (
+                <>
+                    <div
+                        role="alert"
+                        className="flex gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-900 dark:border-amber-800/70 dark:bg-amber-950/30 dark:text-amber-100"
+                    >
+                        <ShieldAlert className="mt-0.5 size-5 shrink-0" />
+                        <div className="space-y-1 text-sm">
+                            <p className="font-semibold">
+                                Two-factor authentication is required
+                            </p>
+                            <p className="text-amber-800 dark:text-amber-200/80">
+                                Your school requires every account to use
+                                two-factor authentication. Set it up below to
+                                unlock the rest of the app. It takes about a
+                                minute with an authenticator app such as Google
+                                Authenticator, Microsoft Authenticator or Authy.
+                            </p>
+                        </div>
+                    </div>
+                    {twoFactor}
+                </>
+            )}
 
             <div className="space-y-6">
                 <Heading
@@ -124,11 +158,7 @@ export default function Security(props: Props) {
                 </Form>
             </div>
 
-            <ManageTwoFactor
-                canManageTwoFactor={props.canManageTwoFactor}
-                requiresConfirmation={props.requiresConfirmation}
-                twoFactorEnabled={props.twoFactorEnabled}
-            />
+            {!props.twoFactorRequired && twoFactor}
 
             <ManagePasskeys
                 canManagePasskeys={props.canManagePasskeys}

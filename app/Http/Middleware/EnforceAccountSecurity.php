@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\Security\TwoFactorRequirement;
 use App\Services\Settings\SettingsService;
 use App\Services\Tenancy\CurrentSchool;
 use Closure;
@@ -18,18 +19,20 @@ class EnforceAccountSecurity
     private const string LAST_ACTIVITY_KEY = 'security.last_activity_at';
 
     /**
-     * Routes a user without 2FA may still reach while enrolment is mandatory.
+     * Routes a user without 2FA may still reach while enrolment is mandatory. Everything
+     * else sends them to the dashboard (GET only), which blocks the page with a dialog.
      *
      * @var list<string>
      */
     private const array TWO_FACTOR_EXEMPT_ROUTES = [
         'security.edit', 'logout', 'password.confirm', 'password.confirmation', 'password.confirm.store',
-        'two-factor.*', 'user-password.update', 'verification.*', 'passkey.*',
+        'two-factor.*', 'user-password.update', 'verification.*', 'passkey.*', 'session.heartbeat',
     ];
 
     public function __construct(
         private SettingsService $settings,
         private CurrentSchool $currentSchool,
+        private TwoFactorRequirement $twoFactorRequirement,
     ) {}
 
     /**
@@ -56,10 +59,16 @@ class EnforceAccountSecurity
 
         $request->session()->put(self::LAST_ACTIVITY_KEY, now()->getTimestamp());
 
-        if ($this->settings->get('security.require_two_factor')
-            && $user->two_factor_confirmed_at === null
-            && ! $request->routeIs(...self::TWO_FACTOR_EXEMPT_ROUTES)) {
-            return to_route('security.edit')->with('status', 'two-factor-required');
+        if ($user->two_factor_confirmed_at === null
+            && ! $request->routeIs(...self::TWO_FACTOR_EXEMPT_ROUTES)
+            && ! ($request->routeIs('dashboard') && $request->isMethod('GET'))
+            && $this->twoFactorRequirement->appliesTo($user)) {
+            if ($request->expectsJson()) {
+                return response()->json(['message' => __('Set up two-factor authentication to continue.')], 403);
+            }
+
+            // The dashboard shows a blocking "set up two-factor" dialog that links to Security settings.
+            return to_route('dashboard');
         }
 
         return $next($request);

@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Models\School;
 use App\Models\User;
 use App\Services\People\PortalScope;
+use App\Services\Security\TwoFactorRequirement;
 use App\Services\Settings\SettingsService;
 use App\Services\Tenancy\CurrentSchool;
 use App\Services\Tenancy\Tenancy;
@@ -62,6 +63,9 @@ class HandleInertiaRequests extends Middleware
                 'isPortalUser' => fn (): bool => $user !== null && app(PortalScope::class)->isPortalUser($user),
                 'unreadNotifications' => fn (): int => $user?->unreadNotifications()->count() ?? 0,
                 'idleTimeout' => fn (): int => $user !== null ? (int) $this->settings->get('security.session_idle_timeout') : 0,
+                'twoFactorSetupRequired' => fn (): bool => $user !== null
+                    && $user->two_factor_confirmed_at === null
+                    && app(TwoFactorRequirement::class)->appliesTo($user),
             ],
             'tenant' => fn (): array => [
                 'current' => $school ? [

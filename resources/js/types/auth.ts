@@ -19,6 +19,8 @@ export type Auth = {
     unreadNotifications: number;
     /** Minutes of inactivity before sign-out; 0 when disabled. */
     idleTimeout: number;
+    /** True while the user must still turn on two-factor authentication. */
+    twoFactorSetupRequired: boolean;
 };
 
 export type Passkey = {

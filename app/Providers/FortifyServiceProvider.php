@@ -70,6 +70,7 @@ class FortifyServiceProvider extends ServiceProvider
         Fortify::loginView(fn (Request $request) => Inertia::render('auth/login', [
             'canResetPassword' => Features::enabled(Features::resetPasswords()),
             'status' => $request->session()->get('status'),
+            'demoAccounts' => $this->demoAccounts(),
         ]));
 
         Fortify::resetPasswordView(fn (Request $request) => Inertia::render('auth/reset-password', [
@@ -89,6 +90,40 @@ class FortifyServiceProvider extends ServiceProvider
         Fortify::twoFactorChallengeView(fn () => Inertia::render('auth/two-factor-challenge'));
 
         Fortify::confirmPasswordView(fn () => Inertia::render('auth/confirm-password'));
+    }
+
+    /**
+     * One-click demo sign-ins on the login page. Local development only, and only for the
+     * seeded demo accounts that still exist and are active (they all use "password").
+     *
+     * @return list<array{role: string, email: string}>
+     */
+    private function demoAccounts(): array
+    {
+        if (! app()->environment('local')) {
+            return [];
+        }
+
+        $accounts = [
+            'Super admin' => 'admin@example.com',
+            'School admin' => 'school.admin@example.com',
+            'Principal' => 'principal@example.com',
+            'Teacher' => 'teacher@example.com',
+            'Student' => 'student@example.com',
+            'Parent' => 'parent@example.com',
+            'Accountant' => 'accountant@example.com',
+            'HR manager' => 'hr@example.com',
+            'Librarian' => 'librarian@example.com',
+            'Receptionist' => 'reception@example.com',
+        ];
+
+        $active = User::query()->whereIn('email', $accounts)->where('is_active', true)->pluck('email')->all();
+
+        return collect($accounts)
+            ->filter(fn (string $email): bool => in_array($email, $active, true))
+            ->map(fn (string $email, string $role): array => ['role' => $role, 'email' => $email])
+            ->values()
+            ->all();
     }
 
     /**

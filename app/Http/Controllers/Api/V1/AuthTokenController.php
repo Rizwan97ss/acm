@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
-use App\Services\Settings\SettingsService;
+use App\Services\Security\TwoFactorRequirement;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -24,7 +24,7 @@ class AuthTokenController extends Controller
 
     public function __construct(
         private AuditLogger $audit,
-        private SettingsService $settings,
+        private TwoFactorRequirement $twoFactorRequirement,
         private TwoFactorAuthenticationProvider $twoFactor,
     ) {}
 
@@ -83,7 +83,7 @@ class AuthTokenController extends Controller
     private function ensureSecondFactor(User $user, ?string $code): void
     {
         if ($user->two_factor_secret === null || $user->two_factor_confirmed_at === null) {
-            if ($this->settings->get('security.require_two_factor')) {
+            if ($this->twoFactorRequirement->appliesTo($user)) {
                 $this->refuse($user, $user->email, 'two_factor_not_enrolled', 'email', __('Set up two-factor authentication on the website first.'));
             }
 

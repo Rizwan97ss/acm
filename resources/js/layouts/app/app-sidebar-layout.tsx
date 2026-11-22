@@ -5,6 +5,7 @@ import { AppSidebarHeader } from '@/components/app-sidebar-header';
 import { useBranding } from '@/hooks/use-branding';
 import type { AppLayoutProps } from '@/types';
 import IdleLogout from '@/components/idle-logout';
+import TwoFactorRequiredDialog from '@/components/two-factor-required-dialog';
 
 export default function AppSidebarLayout({
     children,
@@ -19,6 +20,7 @@ export default function AppSidebarLayout({
                 <AppSidebarHeader breadcrumbs={breadcrumbs} />
                 {children}
                 <IdleLogout />
+                <TwoFactorRequiredDialog />
             </AppContent>
         </AppShell>
     );
